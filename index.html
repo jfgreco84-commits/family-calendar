@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calendar</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Calendar">
+<meta name="theme-color" content="#0d6e6e">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{
+  --bg:#f3f5f8; --card:#ffffff; --ink:#14202e; --muted:#5d6b7c; --line:#dbe1e9; --accent:#0d6e6e; --accent-ink:#ffffff;
+  --warn:#b4231f; --warn-bg:#fdecea; --block:#3b4656; --block-bg:#e6e9ee;
+  --c-dbw:#1f5fbf; --c-fiscal:#5b6b7f; --c-show:#7a3fc4; --c-fam:#2e7d4f; --c-kid:#e0218a;
+  --c-mw:#b76e79; --c-ma:#8f5a2b; --c-mp:#d98a3d; --c-jp:#0f8b8d; --c-bat:#3d4a8f;
+  --f-display:"Trebuchet MS","Segoe UI",system-ui,sans-serif; --f-body:-apple-system,"Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme:dark;
+    --bg:#0f1620; --card:#18222f; --ink:#e8eef5; --muted:#98a6b8; --line:#2a3747; --accent:#3fc1b9; --accent-ink:#06201f;
+    --warn:#ff8a80; --warn-bg:#3a1a19; --block:#d5dce6; --block-bg:#2b3644;
+    --c-dbw:#6ea4f5; --c-fiscal:#9aa9bb; --c-show:#b48af2; --c-fam:#62c48a; --c-kid:#ff6fb8;
+    --c-mw:#e0a3ab; --c-ma:#c9955f; --c-mp:#f0b06a; --c-jp:#4fc9cb; --c-bat:#8e9bea;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.4}
+[hidden]{display:none!important}
+.wrap{max-width:860px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px 96px;display:flex;flex-direction:column;gap:14px}
+.banner{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}
+h1{font-family:var(--f-display);font-size:28px;line-height:1.1;margin:0}
+.today{color:var(--muted);font-size:14px}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--muted);font:600 14px var(--f-body);padding:7px 12px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.vers p{margin:0;font-size:13.5px;color:var(--muted)}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.tile b{display:block;font-family:var(--f-display);font-size:24px;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--muted)}
+.tile.alert b{color:var(--warn)}
+.tile button,.link{margin-top:4px;border:0;background:none;color:var(--accent);font:600 13px var(--f-body);padding:0;cursor:pointer;text-decoration:underline}
+.pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:7px;border:2px solid var(--c);background:var(--card);color:var(--ink);font:600 13px var(--f-body);padding:6px 11px;border-radius:999px;cursor:pointer}
+.pill i{width:11px;height:11px;border-radius:50%;background:var(--c)}
+.pill[aria-pressed="false"]{border-color:var(--line);color:var(--muted)}
+.pill[aria-pressed="false"] i{background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nav h2{flex:1;font-family:var(--f-display);font-size:18px;margin:0;text-align:center}
+.nav button,.foot button{border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 14px var(--f-body);padding:7px 12px;border-radius:9px;cursor:pointer}
+.days{display:flex;flex-direction:column;gap:8px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;display:grid;grid-template-columns:74px 1fr;overflow:hidden}
+.day.conflict{border-color:var(--warn)}
+.day.blocked .evs{background:repeating-linear-gradient(135deg,transparent 0 10px,var(--block-bg) 10px 20px)}
+.day.isToday .date{background:var(--accent);color:var(--accent-ink)}
+.date{padding:10px 4px;text-align:center;border-right:1px solid var(--line);display:flex;flex-direction:column}
+.date small{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.8}
+.date b{font-family:var(--f-display);font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
+.date .fis{margin-top:6px;font-size:11px;font-weight:600;line-height:1.25;opacity:.9}
+.evs{padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.flag{align-self:flex-start;background:var(--warn-bg);color:var(--warn);font-size:12.5px;font-weight:700;border-radius:6px;padding:3px 8px}
+.blk{align-self:flex-start;background:var(--block);color:var(--card);font-size:12.5px;font-weight:700;border-radius:6px;padding:3px 8px}
+.ev{display:grid;grid-template-columns:5px 1fr;gap:9px;align-items:stretch;border:0;background:var(--card);border-radius:6px;color:inherit;font:inherit;text-align:left;padding:2px 4px 2px 0;cursor:pointer;width:100%}
+.ev .bar{background:var(--c);border-radius:3px}
+.ev strong{font-weight:600;overflow-wrap:anywhere}
+.ev .meta{display:block;font-size:13px;color:var(--muted)}
+.none{color:var(--muted);font-size:14px}
+.wrap.wide{max-width:1240px}
+.month{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:3px}
+.wk+.wk{border-top:1px solid var(--line)}
+.dows{background:var(--bg)}
+.dow{font-size:13px;font-weight:700;color:var(--muted);text-align:center;padding:6px 0}
+.cell{border:0;border-left:1px solid var(--line);background:transparent;padding:0;cursor:pointer;min-width:0;min-height:104px;margin-bottom:0}
+.cell.c0{border-left:0}
+.cell.out{background:var(--bg)}
+.cell.blocked{background:repeating-linear-gradient(135deg,transparent 0 7px,var(--block-bg) 7px 14px)}
+.cell.conflict{box-shadow:inset 0 0 0 2px var(--warn)}
+.cell:focus-visible{outline-offset:-3px}
+.hd{pointer-events:none;padding:5px 6px 0;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:center;align-content:flex-start;min-width:0}
+.hd b{font-size:15px;font-variant-numeric:tabular-nums}
+.hd.isToday b{background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:0 6px}
+.hd.out{opacity:.5}
+.hd em{font-style:normal;font-size:12px;font-weight:700;background:var(--block);color:var(--card);border-radius:4px;padding:0 5px}
+.hd .fm{font-size:12px;color:var(--muted);font-weight:600}
+.chip{align-self:start;margin:0 4px;min-width:0;border:0;border-left:4px solid var(--c);border-radius:5px;background:color-mix(in srgb,var(--c) 20%,var(--card));color:var(--ink);font:600 13px/1.25 var(--f-body);text-align:left;padding:3px 5px;cursor:pointer;overflow:hidden}
+.chip span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.chip.from{margin-left:0;border-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
+.chip.to{margin-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));border:0;background:var(--accent);color:var(--accent-ink);font:700 15px var(--f-body);padding:13px 18px;border-radius:999px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.sheet{position:fixed;inset:0;background:rgba(8,14,22,.55);display:none;align-items:flex-end;justify-content:center;padding:12px}
+.sheet.open{display:flex}
+.panel{background:var(--card);color:var(--ink);border-radius:16px;padding:16px;width:100%;max-width:480px;display:flex;flex-direction:column;gap:10px;max-height:92%;overflow:auto}
+.panel h3{font-family:var(--f-display);margin:0;font-size:20px}
+label{font-size:13px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+label.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}
+input[type=text],input[type=email],input[type=password],input[type=date],select{font:16px var(--f-body);padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);width:100%}
+input[type=checkbox]{width:20px;height:20px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.btns button{border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px var(--f-body);padding:9px 14px;border-radius:9px;cursor:pointer}
+.btns .go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btns .del{color:var(--warn);border-color:var(--warn)}
+button:disabled{opacity:.55;cursor:default}
+.note{font-size:13px;color:var(--muted);margin:0}
+.err{color:var(--warn);font-weight:600}
+dl.facts{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0;font-size:14.5px}
+dl.facts dt{color:var(--muted);font-weight:600}
+dl.facts dd{margin:0;font-variant-numeric:tabular-nums}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.login{max-width:420px;margin:8vh auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
+.login h1{font-size:26px}
+.foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;color:var(--muted);font-size:13px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));background:var(--block);color:var(--card);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;display:flex;gap:12px;align-items:center;box-shadow:0 6px 18px rgba(0,0,0,.3);max-width:92%}
+.toast button{border:0;background:none;color:inherit;font:700 14px var(--f-body);text-decoration:underline;cursor:pointer}
+@media (max-width:480px){.tile b{font-size:20px}.cell{min-height:78px}.dow{font-size:12px}.hd{padding:4px 3px 0;gap:1px 3px}.hd b{font-size:14px}.hd em,.hd .fm{font-size:10px;padding:0 3px}.hd .fm{padding:0}.chip{font-size:11px;line-height:1.2;margin:0 1px;padding:2px 3px;border-left-width:3px}.chip span{-webkit-line-clamp:3;overflow-wrap:break-word}.month{margin:0 -16px;border-left:0;border-right:0;border-radius:0}.hd .mo{display:none}.nav{flex-wrap:wrap}.nav h2{order:-1;flex:0 0 100%;font-size:22px}h1{font-size:24px}.day{grid-template-columns:66px 1fr}}
+</style>
+</head>
+<body>
+<!-- Sign in -->
+<div class="wrap" id="gate" hidden>
+  <form class="login" id="loginForm" autocomplete="on">
+    <h1 id="gateTitle">Calendar sign in</h1>
+    <p class="note" id="gateNote">Use the email you were set up with.</p>
+    <label>Email<input type="email" id="gEmail" autocomplete="username" autocapitalize="none" required></label>
+    <label><span id="gPassLbl">Password</span><input type="password" id="gPass" autocomplete="current-password" required></label>
+    <label id="gPass2Wrap" hidden>Type the new password again<input type="password" id="gPass2" autocomplete="new-password"></label>
+    <p class="note err" id="gMsg" role="alert"></p>
+    <div class="btns"><button class="go" type="submit" id="gGo">Sign in</button></div>
+    <button class="link" type="button" id="gSwitch">First time here? Set your password</button>
+  </form>
+</div>
+<!-- Calendar -->
+<div class="wrap" id="app" hidden>
+  <div class="banner" id="offline" hidden></div>
+  <header>
+    <div><h1 id="title">Calendar</h1><div class="today" id="todayLine"></div></div>
+    <div class="seg" role="group" aria-label="View">
+      <button id="v7" aria-pressed="true">Week</button>
+      <button id="v14" aria-pressed="false">2 weeks</button>
+      <button id="vm" aria-pressed="false">Month</button>
+    </div>
+  </header>
+  <div class="vers"><p id="verNote"></p></div>
+  <section class="sum" aria-label="Summary">
+    <div class="tile"><b id="sEvents">0</b><span>events in view</span></div>
+    <div class="tile"><b id="sAway">0</b><span id="sAwayLbl"></span></div>
+    <div class="tile alert"><b id="sConf">0</b><span id="sConfLbl"></span><br><button id="jump">Go to next one</button></div>
+  </section>
+  <div class="pills" id="pills" role="group" aria-label="Schedules"></div>
+  <div class="nav"><button id="prev" aria-label="Earlier">&larr; Earlier</button><h2 id="range"></h2><button id="now">Today</button><button id="next" aria-label="Later">Later &rarr;</button></div>
+  <main id="list"></main>
+  <div class="foot"><span id="who"></span><span><button id="reload">Refresh</button> <button id="signout">Sign out</button></span></div>
+</div>
+<button class="fab" id="add" hidden>+ Quick add</button>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle"><div class="panel" id="panel"></div></div>
+<div class="toast" id="toast" hidden role="status"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
+<script src="vendor/supabase.js"></script>
+<script>
+// The address and the public key of the calendar database. This key is the public kind:
+// it lets the page ask, and the database decides what each signed in person may see.
+const SUPA_URL="https://ilifcweherdptebjswig.supabase.co";
+const SUPA_KEY="sb_publishable_QV--mVLZ3ZNKR6JrNjzF_A_DraL6JqT";
+const sb=supabase.createClient(SUPA_URL,SUPA_KEY);
+// ---------- schedules ----------
+// Names load after sign in. Nothing personal lives in this file.
+const N={j:"Owner",m:"Spouse",k:"Kid",b:"Work partner"};
+let SCH;
+function mkSch(){SCH={
+ dbw:["DBW trips","--c-dbw"],fiscal:["DBW fiscal calendar","--c-fiscal"],show:["Best Solution shows","--c-show"],
+ fam:["Family and personal","--c-fam"],kid:[N.k,"--c-kid"],
+ mw:[N.m+" work","--c-mw"],ma:[N.m+" appointments","--c-ma"],mp:[N.m+" personal time","--c-mp"],
+ jp:[N.j+" personal time","--c-jp"],
+ jout:[N.j+" out of work","--c-dbw"],bout:[N.b+" out of work","--c-bat"]
+}}
+mkSch();
+// can = schedules this version may add to. Shows always come from the Best Solution app.
+const VER={
+ family:{name:"Family calendar",note:"Both of you can add, change and remove.",sch:["dbw","fiscal","show","fam","kid","mw","ma","mp","jp","jout","bout"],can:["fam","kid","mw","ma","mp","jp","dbw","jout","bout"]},
+ partner:{name:"Work calendar",note:"Days either of you is out of work, plus show dates and locations.",sch:["jout","bout","show"],can:["jout","bout"]},
+ crew:{name:"Show crew calendar",note:"Best Solution shows. Tap a show, then tap \"I can work this one\".",sch:["show"],can:[]}
+};
+// ---------- DBW 2027 fiscal calendar ----------
+const FISCAL=[["Jan","2027-01-04","2027-01-29",20],["Feb","2027-02-01","2027-02-26",20],["Mar","2027-03-01","2027-04-02",25],["Apr","2027-04-05","2027-04-30",20],["May","2027-05-03","2027-06-04",24],["Jun","2027-06-07","2027-07-02",20],["Jul","2027-07-05","2027-07-30",19],["Aug","2027-08-02","2027-09-03",25],["Sep","2027-09-06","2027-10-01",19],["Oct","2027-10-04","2027-11-05",25],["Nov","2027-11-08","2027-12-03",18],["Dec","2027-12-06","2027-12-31",18]];
+const OFF=["2027-01-01","2027-05-31","2027-07-05","2027-09-06","2027-11-25","2027-11-26","2027-12-24","2027-12-31"];
+const pad=n=>String(n).padStart(2,"0");
+const key=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const selling=k=>{const w=parse(k).getDay();return w>0&&w<6&&!OFF.includes(k)};
+function fiscal(k){
+  if(OFF.includes(k))return{closed:true};
+  const i=FISCAL.findIndex(p=>k>=p[1]&&k<=p[2]);if(i<0)return null;const p=FISCAL[i];
+  if(!selling(k))return{m:p[0],weekend:true};
+  let n=0;for(let d=parse(p[1]);key(d)<=k;d=addD(d,1))if(selling(key(d)))n++;
+  return{m:p[0],n,of:p[3]};
+}
+const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+let today=new Date();today=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+// can: show ids this crew login said yes to. who: for the family login, show id -> names.
+let S={ver:null,name:"",view:"7",start:key(today),off:[],can:[],who:{}};
+let DATA=[],busy=false,lastRemoved=null,toastTimer=0;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const span=e=>e.e&&e.e>e.d?Math.round((parse(e.e)-parse(e.d))/864e5)+1:1;
+const onDay=k=>DATA.filter(e=>k>=e.d&&k<=(e.e||e.d));
+const shown=k=>onDay(k).filter(e=>!S.off.includes(e.s));
+const blocks=k=>S.ver==="family"?[...new Set(shown(k).filter(e=>e.block).map(e=>e.block))]:[];
+function conflict(k){
+  const a=shown(k);
+  if(S.ver==="family"){return blocks(k).includes("J")&&a.some(e=>e.s==="kid")}
+  if(S.ver==="partner")return a.some(e=>e.s==="jout")&&a.some(e=>e.s==="bout");
+  return false;
+}
+function flagText(k){
+  if(S.ver==="partner")return"Both of you are out this day";
+  return blocks(k).includes("M")?`Needs coverage: ${N.j} and ${N.m} are both not available and ${N.k} has something on`:`Needs coverage: ${N.j} is not available and ${N.k} has something on`;
+}
+const blockText=k=>{const b=blocks(k);return b.length===2?`${N.j} and ${N.m} not available all day`:b[0]==="J"?`${N.j} not available all day`:b[0]==="M"?`${N.m} not available all day`:""};
+function evHtml(e){
+  const who=S.ver==="crew"&&S.can.includes(e.id)?" · You said you can work it":"";
+  return `<button class="ev" style="--c:var(${SCH[e.s][1]})" data-ev="${esc(e.id)}"><span class="bar"></span><span><strong>${esc(e.title)}</strong><span class="meta">${esc(e.t)}${e.e?" · "+span(e)+" days":""}${e.loc?" · "+esc(e.loc):""} · ${SCH[e.s][0]}${e.unconfirmed?" · Not confirmed":""}${who}</span></span></button>`}
+function fisLine(k){if(S.ver!=="family"||S.off.includes("fiscal"))return"";const f=fiscal(k);if(!f)return"";
+  if(f.closed)return"DBW closed";if(f.weekend)return"";return`${f.m} day ${f.n} of ${f.of}`}
+function render(){
+  if(!S.ver)return;const V=VER[S.ver];
+  for(const[id,v]of[["v7","7"],["v14","14"],["vm","m"]])$(id).setAttribute("aria-pressed",S.view===v);
+  $("title").textContent=V.name;$("verNote").textContent=V.note;
+  $("todayLine").textContent="Today is "+DOW[today.getDay()]+", "+MON[today.getMonth()]+" "+today.getDate()+", "+today.getFullYear();
+  $("add").hidden=!V.can.length;
+  $("sAwayLbl").textContent=S.ver==="family"?"days someone is not available":S.ver==="partner"?"days someone is out":"shows you can work";
+  $("sConfLbl").textContent=S.ver==="partner"?"days both are out":"days need coverage";
+  $("pills").innerHTML=V.sch.map(c=>`<button class="pill" data-sch="${c}" aria-pressed="${!S.off.includes(c)}" style="--c:var(${SCH[c][1]})"><i></i>${SCH[c][0]}</button>`).join("")+(V.sch.length>1?'<button class="link" id="allOn">All on</button><button class="link" id="allOff">All off</button>':"");
+  $("app").classList.toggle("wide",S.view==="m");
+  const st=parse(S.start);let days=[],html="";
+  if(S.view==="m"){
+    const first=new Date(st.getFullYear(),st.getMonth(),1);const gridStart=addD(first,-first.getDay());
+    $("range").textContent=first.toLocaleDateString("en-US",{month:"long",year:"numeric"});
+    html='<div class="month"><div class="wk dows">'+DOW.map(d=>`<div class="dow">${d}</div>`).join("")+"</div>";
+    const last=new Date(st.getFullYear(),st.getMonth()+1,0),weeks=Math.ceil((first.getDay()+last.getDate())/7);
+    for(let w=0;w<weeks;w++){
+      const ks=[0,1,2,3,4,5,6].map(i=>key(addD(gridStart,w*7+i)));let cells="",heads="",chips="";const lanes=[];
+      const evs=[...new Set(ks.flatMap(shown))].map(e=>({e,a:e.d<ks[0]?0:ks.indexOf(e.d),b:(e.e||e.d)>ks[6]?6:ks.indexOf(e.e||e.d)})).sort((x,y)=>x.a-y.a||(y.b-y.a)-(x.b-x.a));
+      for(const {e,a,b} of evs){let n=lanes.findIndex(end=>end<a);if(n<0)n=lanes.length;lanes[n]=b;
+        chips+=`<button class="chip${e.d<ks[0]?" from":""}${(e.e||e.d)>ks[6]?" to":""}" data-ev="${esc(e.id)}" title="${esc(e.title)}" aria-label="${esc(e.title)}, ${esc(e.t)}, ${SCH[e.s][0]}" style="--c:var(${SCH[e.s][1]});grid-column:${a+1}/${b+2};grid-row:${n+2}"><span>${esc(e.title).replace(/([A-Za-z]{6})(?=[A-Za-z]{3})/g,"$1&shy;")}</span></button>`}
+      ks.forEach((k,i)=>{const d=parse(k),inM=d.getMonth()===first.getMonth(),b=blocks(k),f=fisLine(k),cf=conflict(k),n=shown(k).length;if(inM)days.push(k);
+        cells+=`<button class="cell c${i}${inM?"":" out"}${cf?" conflict":""}${b.length?" blocked":""}" data-day="${k}" style="grid-column:${i+1};grid-row:1/${lanes.length+3}" aria-label="${MON[d.getMonth()]} ${d.getDate()}, ${n} event${n===1?"":"s"}${b.length?", "+blockText(k):""}${cf?", needs attention":""}"></button>`;
+        heads+=`<div class="hd${inM?"":" out"}${k===key(today)?" isToday":""}" style="grid-column:${i+1};grid-row:1" aria-hidden="true"><b>${d.getDate()}</b>${b.length?`<em>${b.sort().join("+")} out</em>`:""}${f?`<span class="fm">${f.replace(/^(\w+) day (\d+) of /,'<span class="mo">$1 </span>$2/')}</span>`:""}</div>`});
+      html+=`<div class="wk" style="grid-template-rows:auto repeat(${lanes.length},auto) minmax(8px,1fr)">${cells}${heads}${chips}</div>`}
+    html+="</div>";
+  }else{
+    const n=+S.view;const end=addD(st,n-1);
+    $("range").textContent=MON[st.getMonth()]+" "+st.getDate()+" to "+MON[end.getMonth()]+" "+end.getDate();
+    html='<div class="days">';
+    for(let i=0;i<n;i++){const d=addD(st,i),k=key(d);days.push(k);const evs=shown(k),cf=conflict(k),b=blocks(k),f=fisLine(k);
+      html+=`<section class="day${cf?" conflict":""}${b.length?" blocked":""}${k===key(today)?" isToday":""}"><div class="date"><small>${DOW[d.getDay()]}</small><b>${d.getDate()}</b><small>${MON[d.getMonth()]}</small>${f?`<span class="fis">${f}</span>`:""}</div><div class="evs">${b.length?`<span class="blk">${blockText(k)}</span>`:""}${cf?`<span class="flag">${flagText(k)}</span>`:""}${evs.length?evs.map(evHtml).join(""):'<span class="none">Nothing scheduled</span>'}</div></section>`}
+    html+="</div>";
+  }
+  $("list").innerHTML=html;
+  $("sEvents").textContent=new Set(days.flatMap(k=>shown(k).map(e=>e.id))).size;
+  $("sAway").textContent=S.ver==="family"?days.filter(k=>blocks(k).length).length:S.ver==="partner"?days.filter(k=>shown(k).some(e=>e.s!=="show")).length:DATA.filter(e=>S.can.includes(e.id)).length;
+  $("sConf").textContent=days.filter(conflict).length;
+  document.querySelector(".tile.alert").style.display=S.ver==="crew"?"none":"";
+}
+function move(dir){const st=parse(S.start);if(S.view==="m")S.start=key(new Date(st.getFullYear(),st.getMonth()+dir,1));else S.start=key(addD(st,dir*(+S.view)));render()}
+function openSheet(html){$("panel").innerHTML=html;$("sheet").classList.add("open");const f=$("panel").querySelector("input,button");f&&f.focus()}
+function closeSheet(){$("sheet").classList.remove("open")}
+function dayPanel(k){const d=parse(k),evs=shown(k),f=fisLine(k);
+  openSheet(`<h3 id="shTitle">${DOW[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}</h3>${f?`<p class="note">DBW fiscal: ${f}</p>`:""}${blocks(k).length?`<span class="blk">${blockText(k)}</span>`:""}${conflict(k)?`<span class="flag">${flagText(k)}</span>`:""}${evs.length?evs.map(evHtml).join(""):'<span class="none">Nothing scheduled</span>'}<div class="btns">${VER[S.ver].can.length?`<button class="go" data-addon="${k}">Add on this day</button>`:""}<button data-close>Close</button></div>`)}
+function evPanel(id){const e=DATA.find(x=>x.id===id);if(!e)return;let facts="",btns="";
+  if(e.s==="show"){const sh=e.show||{};const nf=v=>esc(v||"Not found");
+    facts=`<dl class="facts"><dt>Dates</dt><dd>${esc(e.d)}${e.e?" to "+esc(e.e):""}${e.unconfirmed?" (not confirmed)":""}</dd><dt>Days</dt><dd>${span(e)}</dd><dt>Location</dt><dd>${nf(e.loc)}</dd>`;
+    if(S.ver!=="partner")facts+=`<dt>Show hours</dt><dd>${nf(sh.hours)}</dd><dt>Vendor setup</dt><dd>${nf(sh.setup)}</dd><dt>From Milwaukee</dt><dd>${nf(sh.miles)}</dd><dt>Vendors</dt><dd>${nf(sh.vendors)}</dd><dt>Crowd</dt><dd>${nf(sh.crowd)}</dd><dt>Sold last year</dt><dd>${sh.last==="new"?"Not worked before":nf(sh.last)}</dd>`;
+    if(S.ver==="family"){facts+=`<dt>Booth rent</dt><dd>${nf(sh.rent)}</dd><dt>Crew who can work</dt><dd>${esc((S.who[e.id]||[]).join(", ")||"Nobody yet")}</dd>`}
+    facts+=`</dl><p class="note">${S.ver==="family"?"Shows come from the Best Solution app. Change them there.":`Only ${N.j} changes shows.`}</p>`;
+    if(S.ver==="crew")btns=`<button class="go" data-can="${esc(e.id)}">${S.can.includes(e.id)?"Take my name off":"I can work this one"}</button>`;
+  }else{
+    facts=`<p class="note">${esc(e.t)}${e.e?" · "+esc(e.d)+" to "+esc(e.e):" · "+esc(e.d)}</p>${e.loc?`<p class="note">Where: ${esc(e.loc)}</p>`:""}<p class="note">Schedule: ${SCH[e.s][0]}</p>${e.block?`<p class="note">Marks ${e.block==="J"?N.j:N.m} as not available all day.</p>`:""}${e.nowork?`<p class="note">${N.j} cannot be at work. The work calendar shows this only as "${N.j} out".</p>`:""}${e.derived?`<p class="note">Comes from the family calendar. The reason does not load here. ${N.j} changes it there.</p>`:""}`;
+    if(!e.derived&&VER[S.ver].can.includes(e.s))btns=`<button class="del" data-del="${esc(e.id)}">Remove</button><button data-edit="${esc(e.id)}">Edit</button>`;
+  }
+  openSheet(`<h3 id="shTitle">${esc(e.title)}</h3>${facts}<p class="note err" id="pMsg" role="alert"></p><div class="btns">${btns}<button data-close>Close</button></div>`)}
+function formPanel(e,day){const V=VER[S.ver];const isNew=!e;e=e||{d:day||(S.start<key(today)?key(today):S.start),s:V.can[0]};
+  const opts=V.can.map(c=>`<option value="${c}"${c===e.s?" selected":""}>${SCH[c][0]}</option>`).join("");
+  openSheet(`<h3 id="shTitle">${isNew?"Quick add":"Edit"}</h3>
+   ${S.ver==="partner"?"":`<label>What<input type="text" id="qTitle" maxlength="200" value="${esc(e.title)}" placeholder="Work trip, game, appointment"></label>`}
+   <label>${S.ver==="partner"?"Who is out":"Schedule"}<select id="qSch">${opts}</select></label>
+   <div class="row"><label>First day<input id="qDate" type="date" value="${esc(e.d)}"></label><label>Last day (if more than one)<input id="qEnd" type="date" value="${esc(e.e||"")}"></label></div>
+   <div class="row"><label>Time<input type="text" id="qTime" maxlength="80" value="${esc(e.t||"")}" placeholder="All day"></label>${S.ver==="partner"?"":`<label>Where<input type="text" id="qLoc" maxlength="200" value="${esc(e.loc||"")}"></label>`}</div>
+   ${S.ver==="family"?`<label>Not available all day<select id="qBlock"><option value="">Nobody</option><option value="J"${e.block==="J"?" selected":""}>${N.j}</option><option value="M"${e.block==="M"?" selected":""}>${N.m}</option></select></label>
+   <label class="chk"><input type="checkbox" id="qNowork"${e.nowork?" checked":""}>${N.j} cannot be at work (the work calendar shows "${N.j} out")</label>`:""}
+   <p class="note err" id="qMsg" role="alert"></p>
+   <div class="btns"><button data-close>Cancel</button><button class="go" data-save="${isNew?"":esc(e.id)}">${isNew?"Add":"Save"}</button></div>`)}
+const fail=(el,what)=>{if($(el))$(el).textContent=what+" did not save. Check your signal and try again."};
+async function save(id,btn){if(busy)return;
+  const s=$("qSch").value,d=$("qDate").value,en=$("qEnd").value;
+  const title=S.ver==="partner"?(s==="jout"?N.j+" out":N.b+" out"):$("qTitle").value.trim();
+  if(!title||!d){$("qMsg").textContent="Type what it is and pick the first day, then save.";return}
+  if(en&&en<d){$("qMsg").textContent="The last day is before the first day. Fix the dates, then save.";return}
+  const o={s,d,e:en&&en>d?en:null,t:$("qTime").value.trim()||"All day",title,loc:S.ver==="partner"?null:($("qLoc").value.trim()||null)};
+  if(S.ver==="family"){o.block=$("qBlock").value||null;o.nowork=$("qNowork").checked}
+  busy=true;btn.disabled=true;
+  const r=id?await sb.from("events").update(o).eq("id",id).select("id"):await sb.from("events").insert(o).select("id");
+  busy=false;btn.disabled=false;
+  if(r.error||!r.data||!r.data.length){fail("qMsg","That");return}
+  closeSheet();await load()}
+async function removeEv(id,btn){if(busy)return;const e=DATA.find(x=>x.id===id);
+  busy=true;btn.disabled=true;
+  const r=await sb.from("events").update({deleted_at:new Date().toISOString()}).eq("id",id).select("id");
+  busy=false;btn.disabled=false;
+  if(r.error||!r.data||!r.data.length){fail("pMsg","The removal");return}
+  closeSheet();lastRemoved=id;toast('Removed "'+(e?e.title:"event")+'".',true);await load()}
+async function undo(){const id=lastRemoved;if(!id)return;lastRemoved=null;
+  const r=await sb.from("events").update({deleted_at:null}).eq("id",id).select("id");
+  toast(r.error||!r.data||!r.data.length?"Could not put it back. Check your signal and try again.":"Put back.",false);
+  if(r.error)lastRemoved=id;await load()}
+function toast(msg,canUndo){$("toastMsg").textContent=msg;$("toastUndo").hidden=!canUndo;$("toast").hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$("toast").hidden=true},canUndo?9000:3500)}
+async function setCan(id,btn){if(busy)return;const on=!S.can.includes(id);busy=true;btn.disabled=true;
+  const r=await sb.rpc("set_can",{p_show:id,p_on:on});busy=false;btn.disabled=false;
+  if(r.error){fail("pMsg","That");return}
+  await load();evPanel(id)}
+// ---------- loading and sign in ----------
+function showGate(msg){$("app").hidden=true;$("add").hidden=true;$("gate").hidden=false;$("gMsg").textContent=msg||""}
+async function load(){
+  const r=await sb.rpc("calendar_feed");
+  if(r.error){$("offline").hidden=false;$("offline").textContent="Could not reach the calendar. Showing what loaded last. Check your signal, then tap Refresh.";if(S.ver)render();return false}
+  const f=r.data||{};
+  if(!f.role){await sb.auth.signOut();showGate("This login is not on the calendar yet. Ask the calendar owner to add it.");return false}
+  $("offline").hidden=true;
+  const nm=await sb.from("names").select("key,val");
+  if(nm.data&&nm.data.length){for(const x of nm.data)if(x.key in N)N[x.key]=x.val;mkSch()}
+  const fresh=S.ver!==f.role;S.ver=f.role;S.name=f.name||"";DATA=f.events||[];
+  if(fresh)S.off=[];
+  S.can=f.role==="crew"?(f.can||[]):[];S.who={};
+  if(f.role==="family")for(const c of f.can||[])(S.who[c.id]=S.who[c.id]||[]).push(c.name);
+  $("who").textContent=S.name?"Signed in as "+S.name:"";
+  $("gate").hidden=true;$("app").hidden=false;render();return true}
+let setup=false;
+function gateMode(m){setup=m;$("gateTitle").textContent=m?"Set your password":"Calendar sign in";
+  $("gateNote").textContent=m?"First time only. Use the email you were set up with and pick a password with at least 10 characters.":"Use the email you were set up with.";
+  $("gPassLbl").textContent=m?"New password":"Password";$("gPass").autocomplete=m?"new-password":"current-password";
+  $("gPass2Wrap").hidden=!m;$("gGo").textContent=m?"Set password and sign in":"Sign in";
+  $("gSwitch").textContent=m?"Already have a password? Sign in":"First time here? Set your password";$("gMsg").textContent=""}
+$("gSwitch").addEventListener("click",()=>gateMode(!setup));
+$("loginForm").addEventListener("submit",async ev=>{ev.preventDefault();
+  const email=$("gEmail").value.trim().toLowerCase(),pw=$("gPass").value;$("gMsg").textContent="";
+  if(!email||!pw){$("gMsg").textContent="Type your email and password.";return}
+  $("gGo").disabled=true;
+  try{
+    if(setup){
+      if(pw.length<10){$("gMsg").textContent="Use a password with at least 10 characters.";return}
+      if(pw!==$("gPass2").value){$("gMsg").textContent="The two passwords do not match. Type them again.";return}
+      const res=await fetch(SUPA_URL+"/functions/v1/claim",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA_KEY},body:JSON.stringify({email,password:pw})});
+      const body=await res.json().catch(()=>({}));
+      if(!res.ok){$("gMsg").textContent=body.error||"Could not set the password. Try again in a minute.";return}
+    }
+    const r=await sb.auth.signInWithPassword({email,password:pw});
+    if(r.error){$("gMsg").textContent=/invalid/i.test(r.error.message)?"That email and password do not match. Try again, or ask the calendar owner.":"Could not sign in. Check your signal and try again.";return}
+    $("gPass").value="";$("gPass2").value="";gateMode(false);await load();
+  }catch(_){$("gMsg").textContent="Could not reach the calendar. Check your signal and try again."}
+  finally{$("gGo").disabled=false}
+});
+document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t){if(ev.target===$("sheet"))closeSheet();return}const ds=t.dataset;
+  if(t.id==="v7"||t.id==="v14"||t.id==="vm"){S.view=t.id==="v7"?"7":t.id==="v14"?"14":"m";render()}
+  else if(t.id==="prev")move(-1);else if(t.id==="next")move(1);else if(t.id==="now"){S.start=key(today);render()}
+  else if(t.id==="allOn"){S.off=[];render()}else if(t.id==="allOff"){S.off=VER[S.ver].sch.slice();render()}
+  else if(t.id==="jump"){let d=today;for(let i=0;i<400;i++){if(conflict(key(d))){S.start=key(S.view==="m"?new Date(d.getFullYear(),d.getMonth(),1):d);break}d=addD(d,1)}render()}
+  else if(t.id==="reload")load();
+  else if(t.id==="signout"){sb.auth.signOut().then(()=>{S.ver=null;DATA=[];showGate("")})}
+  else if(t.id==="toastUndo"){$("toast").hidden=true;undo()}
+  else if(ds.sch){const c=ds.sch;S.off=S.off.includes(c)?S.off.filter(x=>x!==c):S.off.concat(c);render()}
+  else if(ds.day)dayPanel(ds.day);
+  else if(ds.ev)evPanel(ds.ev);
+  else if(ds.addon)formPanel(null,ds.addon);
+  else if(t.id==="add")formPanel(null);
+  else if(ds.edit)formPanel(DATA.find(x=>x.id===ds.edit));
+  else if(ds.del)removeEv(ds.del,t);
+  else if(ds.can)setCan(ds.can,t);
+  else if("save" in ds)save(ds.save,t);
+  else if("close" in ds)closeSheet();
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
+// Pick up the other person's changes when the app comes back to the front.
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.ver&&!$("sheet").classList.contains("open")){const n=new Date();today=new Date(n.getFullYear(),n.getMonth(),n.getDate());load()}});
+(async()=>{const r=await sb.auth.getSession();if(r.data&&r.data.session)(await load())||S.ver||showGate($("gMsg").textContent);else showGate("")})();
+</script>
+</body>
+</html>
