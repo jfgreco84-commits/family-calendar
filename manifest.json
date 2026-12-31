@@ -1,12 +1,12 @@
 {
-  "name": "Calendar",
-  "short_name": "Calendar",
+  "name": "DOT Calendar",
+  "short_name": "DOT Calendar",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f3f5f8",
   "theme_color": "#0d6e6e",
   "icons": [
-    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "dot-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "dot-512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }
