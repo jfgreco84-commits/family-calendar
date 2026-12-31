@@ -16,7 +16,7 @@
   --bg:#f3f5f8; --card:#ffffff; --ink:#14202e; --muted:#5d6b7c; --line:#dbe1e9; --accent:#0d6e6e; --accent-ink:#ffffff;
   --warn:#b4231f; --warn-bg:#fdecea; --block:#3b4656; --block-bg:#e6e9ee;
   --c-dbw:#1f5fbf; --c-fiscal:#5b6b7f; --c-show:#7a3fc4; --c-fam:#2e7d4f; --c-kid:#e0218a;
-  --c-mw:#b76e79; --c-ma:#8f5a2b; --c-mp:#d98a3d; --c-jp:#0f8b8d; --c-bat:#3d4a8f;
+  --c-mw:#b76e79; --c-ma:#8f5a2b; --c-mp:#d98a3d; --c-jp:#0f8b8d; --c-bat:#3d4a8f; --c-gcal:#c2410c;
   --f-display:"Trebuchet MS","Segoe UI",system-ui,sans-serif; --f-body:-apple-system,"Segoe UI",system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){
@@ -25,7 +25,7 @@
     --bg:#0f1620; --card:#18222f; --ink:#e8eef5; --muted:#98a6b8; --line:#2a3747; --accent:#3fc1b9; --accent-ink:#06201f;
     --warn:#ff8a80; --warn-bg:#3a1a19; --block:#d5dce6; --block-bg:#2b3644;
     --c-dbw:#6ea4f5; --c-fiscal:#9aa9bb; --c-show:#b48af2; --c-fam:#62c48a; --c-kid:#ff6fb8;
-    --c-mw:#e0a3ab; --c-ma:#c9955f; --c-mp:#f0b06a; --c-jp:#4fc9cb; --c-bat:#8e9bea;
+    --c-mw:#e0a3ab; --c-ma:#c9955f; --c-mp:#f0b06a; --c-jp:#4fc9cb; --c-bat:#8e9bea; --c-gcal:#fb923c;
   }
 }
 *{box-sizing:border-box}
@@ -157,7 +157,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="pills" id="pills" role="group" aria-label="Schedules"></div>
   <div class="nav"><button id="prev" aria-label="Earlier">&larr; Earlier</button><h2 id="range"></h2><button id="now">Today</button><button id="next" aria-label="Later">Later &rarr;</button></div>
   <main id="list"></main>
-  <div class="foot"><span id="who"></span><span><button id="reload">Refresh</button> <button id="signout">Sign out</button></span></div>
+  <div class="foot"><span id="who"></span><span><button id="gcalBtn" hidden>Google Calendar</button> <button id="reload">Refresh</button> <button id="signout">Sign out</button></span></div>
 </div>
 <button class="fab" id="add" hidden>+ Quick add</button>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle"><div class="panel" id="panel"></div></div>
@@ -178,12 +178,13 @@ function mkSch(){SCH={
  fam:["Family and personal","--c-fam"],kid:[N.k,"--c-kid"],
  mw:[N.m+" work","--c-mw"],ma:[N.m+" appointments","--c-ma"],mp:[N.m+" personal time","--c-mp"],
  jp:[N.j+" personal time","--c-jp"],
- jout:[N.j+" out of work","--c-dbw"],bout:[N.b+" out of work","--c-bat"]
+ jout:[N.j+" out of work","--c-dbw"],bout:[N.b+" out of work","--c-bat"],
+ gcal:["My Google Calendar","--c-gcal"]
 }}
 mkSch();
 // can = schedules this version may add to. Shows always come from the Best Solution app.
 const VER={
- family:{name:"Family calendar",note:"Both of you can add, change and remove.",sch:["dbw","fiscal","show","fam","kid","mw","ma","mp","jp","jout","bout"],can:["fam","kid","mw","ma","mp","jp","dbw","jout","bout"]},
+ family:{name:"Family calendar",note:"Both of you can add, change and remove.",sch:["dbw","fiscal","show","fam","kid","mw","ma","mp","jp","jout","bout","gcal"],can:["fam","kid","mw","ma","mp","jp","dbw","jout","bout"]},
  partner:{name:"Work calendar",note:"Days either of you is out of work, plus show dates and locations.",sch:["jout","bout","show"],can:["jout","bout"]},
  crew:{name:"Show crew calendar",note:"Best Solution shows. Tap a show, then tap \"I can work this one\".",sch:["show"],can:[]}
 };
@@ -282,7 +283,7 @@ function evPanel(id){const e=DATA.find(x=>x.id===id);if(!e)return;let facts="",b
     facts+=`</dl><p class="note">${S.ver==="family"?"Shows come from the Best Solution app. Change them there.":`Only ${N.j} changes shows.`}</p>`;
     if(S.ver==="crew")btns=`<button class="go" data-can="${esc(e.id)}">${S.can.includes(e.id)?"Take my name off":"I can work this one"}</button>`;
   }else{
-    facts=`<p class="note">${esc(e.t)}${e.e?" · "+esc(e.d)+" to "+esc(e.e):" · "+esc(e.d)}</p>${e.loc?`<p class="note">Where: ${esc(e.loc)}</p>`:""}<p class="note">Schedule: ${SCH[e.s][0]}</p>${e.block?`<p class="note">Marks ${e.block==="J"?N.j:N.m} as not available all day.</p>`:""}${e.nowork?`<p class="note">${N.j} cannot be at work. The work calendar shows this only as "${N.j} out".</p>`:""}${e.derived?`<p class="note">Comes from the family calendar. The reason does not load here. ${N.j} changes it there.</p>`:""}`;
+    facts=`<p class="note">${esc(e.t)}${e.e?" · "+esc(e.d)+" to "+esc(e.e):" · "+esc(e.d)}</p>${e.loc?`<p class="note">Where: ${esc(e.loc)}</p>`:""}<p class="note">Schedule: ${SCH[e.s][0]}</p>${e.block?`<p class="note">Marks ${e.block==="J"?N.j:N.m} as not available all day.</p>`:""}${e.nowork?`<p class="note">${N.j} cannot be at work. The work calendar shows this only as "${N.j} out".</p>`:""}${e.s==="gcal"?`<p class="note">Comes from your Google Calendar. Only your login sees it. Change it in Google and it updates here.</p>`:e.derived?`<p class="note">Comes from the family calendar. The reason does not load here. ${N.j} changes it there.</p>`:""}`;
     if(!e.derived&&VER[S.ver].can.includes(e.s))btns=`<button class="del" data-del="${esc(e.id)}">Remove</button><button data-edit="${esc(e.id)}">Edit</button>`;
   }
   openSheet(`<h3 id="shTitle">${esc(e.title)}</h3>${facts}<p class="note err" id="pMsg" role="alert"></p><div class="btns">${btns}<button data-close>Close</button></div>`)}
@@ -325,6 +326,22 @@ async function setCan(id,btn){if(busy)return;const on=!S.can.includes(id);busy=t
   const r=await sb.rpc("set_can",{p_show:id,p_on:on});busy=false;btn.disabled=false;
   if(r.error){fail("pMsg","That");return}
   await load();evPanel(id)}
+// ---------- Google Calendar link ----------
+const ago=ts=>{if(!ts)return"never";const m=Math.round((Date.now()-new Date(ts))/6e4);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" hr ago":Math.round(m/1440)+" days ago"};
+async function gcalPanel(msg){const r=await sb.rpc("gcal_status");const st=(r.data)||{};
+  const body=st.linked?`<p class="note">Connected. Last update: ${esc(ago(st.last_sync))}. ${st.last_status==="ok"?esc(String(st.count||0))+" events loaded.":"Last try did not work: "+esc(st.last_status||"not run yet")+"."}</p><p class="note">It updates by itself every 15 minutes. Only your login sees these events.</p><div class="btns"><button class="del" data-gcal="off">Disconnect</button><button data-gcal="sync">Update now</button><button data-close>Close</button></div>`
+   :`<p class="note">This pulls your Google Calendar into this app. Google into the app only, nothing is changed in Google.</p><ol class="note"><li>On a computer open Google Calendar, then Settings.</li><li>Under "Settings for my calendars" pick your calendar.</li><li>Scroll to "Secret address in iCal format" and copy it.</li><li>Paste it here and tap Connect.</li></ol><p class="note">That address is a private key. Paste it only here. Never text or email it.</p><label>Secret address<input id="gUrl" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://calendar.google.com/calendar/ical/..."></label><div class="btns"><button data-gcal="on">Connect</button><button data-close>Close</button></div>`;
+  openSheet(`<h3 id="shTitle">Google Calendar</h3>${body}<p class="note err" id="pMsg" role="alert">${esc(msg||"")}</p>`)}
+async function gcalSync(){const {data:{session}}=await sb.auth.getSession();
+  try{const res=await fetch(SUPA_URL+"/functions/v1/gcal-sync",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA_KEY,Authorization:"Bearer "+(session?session.access_token:"")},body:"{}"});return res.ok}catch(_){return false}}
+async function gcalDo(what,btn){if(busy)return;busy=true;btn.disabled=true;let msg="";
+  try{
+    if(what==="on"){const u=$("gUrl").value.trim();const r=await sb.rpc("set_gcal_link",{p_url:u});
+      if(r.error){msg="That does not look like the secret iCal address. It starts with https://calendar.google.com/calendar/ical/ and ends with .ics";return}
+      btn.textContent="Loading your events";if(!await gcalSync())msg="Connected, but the first update did not finish. Tap Update now."}
+    else if(what==="off"){const r=await sb.rpc("set_gcal_link",{p_url:null});if(r.error)msg="Could not disconnect. Try again."}
+    else if(what==="sync"){btn.textContent="Updating";if(!await gcalSync())msg="The update did not finish. Check your signal and try again."}
+  }finally{busy=false;btn.disabled=false;await load();gcalPanel(msg)}}
 // ---------- loading and sign in ----------
 function showGate(msg){$("app").hidden=true;$("add").hidden=true;$("gate").hidden=false;$("gMsg").textContent=msg||""}
 async function load(){
@@ -336,6 +353,9 @@ async function load(){
   const nm=await sb.from("names").select("key,val");
   if(nm.data&&nm.data.length){for(const x of nm.data)if(x.key in N)N[x.key]=x.val;mkSch()}
   const fresh=S.ver!==f.role;S.ver=f.role;S.name=f.name||"";DATA=f.events||[];
+  $("gcalBtn").hidden=f.role!=="family";
+  if(f.role==="family"){const g=await sb.from("gcal_events").select("uid,rid,d,e,t,title,loc").order("sort");
+    if(g.data)for(const x of g.data)DATA.push({id:"g:"+x.uid+"|"+x.rid,s:"gcal",d:x.d,e:x.e||undefined,t:x.t,title:x.title,loc:x.loc||undefined,derived:true})}
   if(fresh)S.off=[];
   S.can=f.role==="crew"?(f.can||[]):[];S.who={};
   if(f.role==="family")for(const c of f.can||[])(S.who[c.id]=S.who[c.id]||[]).push(c.name);
@@ -372,6 +392,8 @@ document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t
   else if(t.id==="allOn"){S.off=[];render()}else if(t.id==="allOff"){S.off=VER[S.ver].sch.slice();render()}
   else if(t.id==="jump"){let d=today;for(let i=0;i<400;i++){if(conflict(key(d))){S.start=key(S.view==="m"?new Date(d.getFullYear(),d.getMonth(),1):d);break}d=addD(d,1)}render()}
   else if(t.id==="reload")load();
+  else if(t.id==="gcalBtn")gcalPanel();
+  else if(ds.gcal)gcalDo(ds.gcal,t);
   else if(t.id==="signout"){sb.auth.signOut().then(()=>{S.ver=null;DATA=[];showGate("")})}
   else if(t.id==="toastUndo"){$("toast").hidden=true;undo()}
   else if(ds.sch){const c=ds.sch;S.off=S.off.includes(c)?S.off.filter(x=>x!==c):S.off.concat(c);render()}
