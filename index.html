@@ -217,6 +217,13 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",
 const span=e=>e.e&&e.e>e.d?Math.round((parse(e.e)-parse(e.d))/864e5)+1:1;
 const onDay=k=>DATA.filter(e=>k>=e.d&&k<=(e.e||e.d));
 const shown=k=>onDay(k).filter(e=>!S.off.includes(e.s));
+// dup: a booked show that the signed-in person's own Google Calendar already lists on the same days. It is not drawn, but still counts for "not available".
+const vis=k=>shown(k).filter(e=>!e.dup||S.off.includes("gcal"));
+const GEN=new Set("show shows market annual best solution booth with fair expo festival night bazaar from this that".split(" "));
+const words=t=>new Set(String(t||"").toLowerCase().replace(/[^a-z0-9 ]+/g," ").split(" ").filter(w=>w.length>=4&&!/^\d+$/.test(w)&&!GEN.has(w)));
+function markDups(){const g=DATA.filter(e=>e.s==="gcal").map(e=>({e,w:words(e.title)}));
+  for(const s of DATA){if(s.s!=="show")continue;const w=[...words(s.title)],a=s.d,b=s.e||s.d;
+    s.dup=g.some(x=>x.e.d<=b&&(x.e.e||x.e.d)>=a&&(h=>h.length>=2||h.some(v=>v.length>=6))(w.filter(v=>x.w.has(v))))}}
 const blocks=k=>S.ver==="family"?[...new Set(shown(k).filter(e=>e.block).map(e=>e.block))]:[];
 function conflict(k){
   const a=shown(k);
@@ -252,10 +259,10 @@ function render(){
     const last=new Date(st.getFullYear(),st.getMonth()+1,0),weeks=Math.ceil((first.getDay()+last.getDate())/7);
     for(let w=0;w<weeks;w++){
       const ks=[0,1,2,3,4,5,6].map(i=>key(addD(gridStart,w*7+i)));let cells="",heads="",chips="";const lanes=[];
-      const evs=[...new Set(ks.flatMap(shown))].map(e=>({e,a:e.d<ks[0]?0:ks.indexOf(e.d),b:(e.e||e.d)>ks[6]?6:ks.indexOf(e.e||e.d)})).sort((x,y)=>x.a-y.a||(y.b-y.a)-(x.b-x.a));
+      const evs=[...new Set(ks.flatMap(vis))].map(e=>({e,a:e.d<ks[0]?0:ks.indexOf(e.d),b:(e.e||e.d)>ks[6]?6:ks.indexOf(e.e||e.d)})).sort((x,y)=>x.a-y.a||(y.b-y.a)-(x.b-x.a));
       for(const {e,a,b} of evs){let n=lanes.findIndex(end=>end<a);if(n<0)n=lanes.length;lanes[n]=b;
         chips+=`<button class="chip${e.d<ks[0]?" from":""}${(e.e||e.d)>ks[6]?" to":""}" data-ev="${esc(e.id)}" title="${esc(e.title)}" aria-label="${esc(e.title)}, ${esc(e.t)}, ${SCH[e.s][0]}" style="--c:var(${SCH[e.s][1]});grid-column:${a+1}/${b+2};grid-row:${n+2}"><span>${esc(e.title).replace(/([A-Za-z]{6})(?=[A-Za-z]{3})/g,"$1&shy;")}</span></button>`}
-      ks.forEach((k,i)=>{const d=parse(k),inM=d.getMonth()===first.getMonth(),b=blocks(k),f=fisLine(k),cf=conflict(k),n=shown(k).length;if(inM)days.push(k);
+      ks.forEach((k,i)=>{const d=parse(k),inM=d.getMonth()===first.getMonth(),b=blocks(k),f=fisLine(k),cf=conflict(k),n=vis(k).length;if(inM)days.push(k);
         cells+=`<button class="cell c${i}${inM?"":" out"}${cf?" conflict":""}${b.length?" blocked":""}" data-day="${k}" style="grid-column:${i+1};grid-row:1/${lanes.length+3}" aria-label="${MON[d.getMonth()]} ${d.getDate()}, ${n} event${n===1?"":"s"}${b.length?", "+blockText(k):""}${cf?", needs attention":""}"></button>`;
         heads+=`<div class="hd${inM?"":" out"}${k===key(today)?" isToday":""}" style="grid-column:${i+1};grid-row:1" aria-hidden="true"><b>${d.getDate()}</b>${b.length?`<em>${b.sort().join("+")} out</em>`:""}${f?`<span class="fm">${f.replace(/^(\w+) day (\d+) of /,'<span class="mo">$1 </span>$2/')}</span>`:""}</div>`});
       html+=`<div class="wk" style="grid-template-rows:auto repeat(${lanes.length},auto) minmax(8px,1fr)">${cells}${heads}${chips}</div>`}
@@ -264,12 +271,12 @@ function render(){
     const n=+S.view;const end=addD(st,n-1);
     $("range").textContent=MON[st.getMonth()]+" "+st.getDate()+" to "+MON[end.getMonth()]+" "+end.getDate();
     html='<div class="days">';
-    for(let i=0;i<n;i++){const d=addD(st,i),k=key(d);days.push(k);const evs=shown(k),cf=conflict(k),b=blocks(k),f=fisLine(k);
+    for(let i=0;i<n;i++){const d=addD(st,i),k=key(d);days.push(k);const evs=vis(k),cf=conflict(k),b=blocks(k),f=fisLine(k);
       html+=`<section class="day${cf?" conflict":""}${b.length?" blocked":""}${k===key(today)?" isToday":""}"><div class="date"><small>${DOW[d.getDay()]}</small><b>${d.getDate()}</b><small>${MON[d.getMonth()]}</small>${f?`<span class="fis">${f}</span>`:""}</div><div class="evs">${b.length?`<span class="blk">${blockText(k)}</span>`:""}${cf?`<span class="flag">${flagText(k)}</span>`:""}${evs.length?evs.map(evHtml).join(""):'<span class="none">Nothing scheduled</span>'}</div></section>`}
     html+="</div>";
   }
   $("list").innerHTML=html;
-  $("sEvents").textContent=new Set(days.flatMap(k=>shown(k).map(e=>e.id))).size;
+  $("sEvents").textContent=new Set(days.flatMap(k=>vis(k).map(e=>e.id))).size;
   $("sAway").textContent=S.ver==="family"?days.filter(k=>blocks(k).length).length:S.ver==="partner"?days.filter(k=>shown(k).some(e=>e.s!=="show")).length:DATA.filter(e=>S.can.includes(e.id)).length;
   const nc=days.filter(conflict).length;$("sConf").textContent=nc;
   $("needs").hidden=!nc||S.ver==="crew";$("needsTxt").textContent=nc+(nc===1?" day ":" days ")+(S.ver==="partner"?"with both of you out.":"need"+(nc===1?"s":"")+" coverage.");
@@ -278,7 +285,7 @@ function render(){
 function move(dir){const st=parse(S.start);if(S.view==="m")S.start=key(new Date(st.getFullYear(),st.getMonth()+dir,1));else S.start=key(addD(st,dir*(+S.view)));render()}
 function openSheet(html){$("panel").innerHTML=html;$("sheet").classList.add("open");const f=$("panel").querySelector("input,button");f&&f.focus()}
 function closeSheet(){$("sheet").classList.remove("open")}
-function dayPanel(k){const d=parse(k),evs=shown(k),f=fisLine(k);
+function dayPanel(k){const d=parse(k),evs=vis(k),f=fisLine(k);
   openSheet(`<h3 id="shTitle">${DOW[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}</h3>${f?`<p class="note">DBW fiscal: ${f}</p>`:""}${blocks(k).length?`<span class="blk">${blockText(k)}</span>`:""}${conflict(k)?`<span class="flag">${flagText(k)}</span>`:""}${evs.length?evs.map(evHtml).join(""):'<span class="none">Nothing scheduled</span>'}<div class="btns">${VER[S.ver].can.length?`<button class="go" data-addon="${k}">Add on this day</button>`:""}<button data-close>Close</button></div>`)}
 function evPanel(id){const e=DATA.find(x=>x.id===id);if(!e)return;let facts="",btns="";
   if(e.s==="show"){const sh=e.show||{};const nf=v=>esc(v||"Not found");
@@ -361,6 +368,7 @@ async function load(){
   $("gcalBtn").hidden=f.role!=="family";
   if(f.role==="family"){const g=await sb.from("gcal_events").select("uid,rid,d,e,t,title,loc").order("sort");
     if(g.data)for(const x of g.data)DATA.push({id:"g:"+x.uid+"|"+x.rid,s:"gcal",d:x.d,e:x.e||undefined,t:x.t,title:x.title,loc:x.loc||undefined,derived:true})}
+  markDups();
   if(fresh)S.off=[];
   S.can=f.role==="crew"?(f.can||[]):[];S.who={};
   if(f.role==="family")for(const c of f.can||[])(S.who[c.id]=S.who[c.id]||[]).push(c.name);
